@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forum Dashboard 2026</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Courier New', Courier, monospace;
+}
+
+body{
+    background:#000;
+    color:white;
+    padding:20px;
+    overflow:hidden;
+}
+
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:-1;
+}
+
+h1{
+    font-size:28px;
+    font-weight:600;
+    margin-bottom:30px;
+    letter-spacing:1px;
+    text-shadow: 0 0 8px white;
+}
+
+.dashboard {
+    display: block;
+    position:relative;
+    z-index:2;
+}
+
+.box{
+    position:relative;
+    background:rgba(10,10,10,0.85);
+    border:1px solid rgba(255,255,255,0.15);
+    padding:20px;
+    margin-bottom:30px;
+    overflow:hidden;
+    transition:0.4s ease;
+    backdrop-filter:blur(10px);
+}
+
+.box:hover{
+    box-shadow:0 0 15px white, 0 0 30px rgba(255,255,255,0.4);
+}
+
+.rotating-border{
+    position:absolute;
+    inset:-2px;
+    pointer-events:none;
+    animation:rotate 18s linear infinite;
+    z-index:-3;
+}
+
+.rotating-border::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:conic-gradient(
+        transparent 0deg,
+        white 30deg,
+        transparent 60deg,
+        white 150deg,
+        transparent 180deg,
+        white 270deg,
+        transparent 300deg
+    );
+    filter:blur(6px);
+}
+
+.box::after{
+    content:"";
+    position:absolute;
+    inset:3px;
+    background:rgba(0,0,0,0.95);
+    z-index:-2;
+}
+
+@keyframes rotate{
+    from{ transform:rotate(0deg); }
+    to{ transform:rotate(360deg); }
+}
+
+input, textarea{
+    width:100%;
+    background:#111;
+    border:1px solid rgba(255,255,255,0.3);
+    color:white;
+    padding:10px;
+    margin-bottom:12px;
+    transition:0.3s;
+}
+
+input:focus, textarea:focus{
+    outline:none;
+    border:1px solid white;
+    box-shadow:0 0 10px white;
+}
+
+button{
+    background:white;
+    color:black;
+    border:none;
+    padding:8px 20px;
+    font-weight:500;
+    cursor:pointer;
+    transition:0.3s ease;
+}
+
+button:hover{
+    box-shadow:0 0 15px white;
+}
+
+#posts {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.post{
+    padding:15px;
+    background:#111;
+    margin-bottom:12px;
+    border:1px solid rgba(255,255,255,0.1);
+    transition:0.3s;
+}
+
+.post:hover{
+    border:1px solid white;
+    box-shadow:0 0 10px white;
+}
+
+.timestamp {
+    color: #aaa;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.post button {
+    background: #cc0000;
+    color: white;
+    padding: 6px 12px;
+}
+
+.post button:hover {
+    background: #aa0000;
+    box-shadow: none;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particleCanvas"></canvas>
+
+<h1>Forum Dashboard 2026</h1>
+
+<div class="dashboard">
+
+<div class="box">
+<div class="rotating-border"></div>
+<h2>Créer un message</h2>
+<input type="text" id="title" placeholder="Titre">
+<textarea id="content" placeholder="Message"></textarea>
+<button onclick="addPost()">Publier</button>
+</div>
+
+<div class="box">
+<div class="rotating-border"></div>
+<h2>Messages</h2>
+<div id="posts"></div>
+</div>
+
+</div>
+
+<script>
+// ================= PARTICULES =================
+
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+const mouse = { x: null, y: null };
+
+class Particle {
+    constructor(x,y){
+        this.x = x;
+        this.y = y;
+        this.size = Math.random()*3+1;
+        this.speedX = Math.random()*1.5-0.75;
+        this.speedY = Math.random()*1.5-0.75;
+    }
+    update(){
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if(this.x<0||this.x>canvas.width) this.speedX*=-1;
+        if(this.y<0||this.y>canvas.height) this.speedY*=-1;
+    }
+    draw(){
+        ctx.fillStyle="white";
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+        ctx.fill();
+    }
+}
+
+function initParticles(){
+    particles=[];
+    for(let i=0;i<150;i++){
+        particles.push(new Particle(
+            Math.random()*canvas.width,
+            Math.random()*canvas.height
+        ));
+    }
+}
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{p.update();p.draw();});
+    for(let i=0;i<particles.length;i++){
+        for(let j=i;j<particles.length;j++){
+            let dx=particles[i].x-particles[j].x;
+            let dy=particles[i].y-particles[j].y;
+            let dist=Math.sqrt(dx*dx+dy*dy);
+            if(dist<100){
+                ctx.strokeStyle="rgba(255,255,255,0.2)";
+                ctx.lineWidth=0.5;
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x,particles[i].y);
+                ctx.lineTo(particles[j].x,particles[j].y);
+                ctx.stroke();
+            }
+        }
+    }
+    requestAnimationFrame(animate);
+}
+
+initParticles();
+animate();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCCmYzFx6r8Y4tBgIB3tsgemUvlbocWYp4",
+  authDomain: "genbydraxio.firebaseapp.com",
+  databaseURL: "https://genbydraxio-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "genbydraxio",
+  storageBucket: "genbydraxio.firebasestorage.app",
+  messagingSenderId: "102079427783",
+  appId: "1:102079427783:web:bd6a558e00abadbd597ae2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+window.posts=[];
+
+function renderPosts(){
+    const container=document.getElementById("posts");
+    container.innerHTML="";
+    window.posts.forEach(post=>{
+        container.innerHTML+=`
+        <div class="post">
+            <h3>${post.title}</h3>
+            <small class="timestamp">${new Date(post.timestamp).toLocaleString('fr-FR')}</small>
+            <p>${post.content}</p>
+            <button onclick="deletePost('${post.id}')">Supprimer</button>
+        </div>`;
+    });
+}
+
+window.addPost=function(){
+    const title=document.getElementById("title").value.trim();
+    const content=document.getElementById("content").value.trim();
+    if(!title||!content){alert("Remplis tous les champs");return;}
+    push(ref(db,"posts"),{title,content,timestamp:Date.now()});
+    document.getElementById("title").value="";
+    document.getElementById("content").value="";
+}
+
+window.deletePost=function(id){
+    if(confirm("Supprimer ce message ?")){
+        remove(ref(db,"posts/"+id));
+    }
+}
+
+onValue(ref(db,"posts"),snapshot=>{
+    const data=snapshot.val();
+    window.posts=[];
+    if(data){
+        for(let id in data){
+            window.posts.push({...data[id],id});
+        }
+    }
+    window.posts.sort((a,b)=>b.timestamp-a.timestamp);
+    renderPosts();
+});
+</script>
+
+</body>
+</html>
